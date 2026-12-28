@@ -1,3 +1,4 @@
+const { ocultarContatos } = require('./privacidade');
 const { randomUUID, randomBytes } = require('node:crypto');
 const { vinculo } = require('./conta');
 const redes = { discord: 'Discord', fluxer: 'Fluxer', stoat: 'Stoat', roblox: 'Roblox' };
@@ -16,7 +17,7 @@ function mensagem(conta, texto, pai, sala) {
       id: origem, username: conta.username, globalName: conta.nome,
       displayAvatarURL: () => conta.avatar || null
     },
-    content: texto,
+    content: ocultarContatos(texto),
     attachments: new Map(),
     ...(pai && { messageReference: { messageId: pai } })
   };
@@ -37,7 +38,7 @@ function item(m, conta) {
   const minha = m.plataforma === 'roblox' && m.usuario.id === 'roblox:' + conta.id;
   return {
     id: m._id, minha, origem: redes[m.plataforma], nome: m.usuario.nome,
-    username: m.usuario.username, texto: [String(m.texto || '').slice(0, 900), ...(m.midias || [])].filter(Boolean).join(' '),
+    username: m.usuario.username, texto: [ocultarContatos(String(m.texto || '')).slice(0, 900), ...(m.midias || [])].filter(Boolean).join(' '),
     pai: ''
   };
 }

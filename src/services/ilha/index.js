@@ -1,3 +1,4 @@
+const { ocultarContatos } = require('./privacidade');
 const { randomUUID, timingSafeEqual } = require('node:crypto');
 const { redes, Rede, validar } = require('./redes');
 const Ilha = 'Roblox';
@@ -106,14 +107,15 @@ class Sessao {
         const item = this.itens.find((x) => x.origem === n && x.ids[n] === m.id);
         const pai = m.ref && this.itens.find((x) => x.ids[n] === m.ref && !x.apagado);
         const prefixo = m.texto.startsWith('!ilha ');
-        const t = (prefixo ? m.texto.slice(6) : m.texto).trim();
+        const original = (prefixo ? m.texto.slice(6) : m.texto).trim();
+        const t = ocultarContatos(original);
         if (item) {
           if (!item.apagado && item.texto !== t) {
-            if (!valido(t) || this.filtro(t, n)) item.apagado = true;
+            if (!valido(original) || this.filtro(original, n)) item.apagado = true;
             else item.texto = t;
           }
         } else if (this.ativa && !this.vistos.has(k) && pronto && (prefixo || pai)) {
-          if (valido(t) && !this.filtro(t, n)) this.criar(n, t, pai?.id, m.id);
+          if (valido(original) && !this.filtro(original, n)) this.criar(n, t, pai?.id, m.id);
         }
         this.vistos.add(k);
       }
@@ -248,7 +250,7 @@ class Sessao {
         if (!this.ativa) return { erro: 'Sessão encerrada' };
         this.fotos++;
       }
-      const item = this.criar(Ilha, d.texto.trim(), d.pai);
+      const item = this.criar(Ilha, ocultarContatos(d.texto.trim()), d.pai);
       if (anexo) {
         item.foto = anexo;
         fotoEnviada = item.id;
@@ -314,6 +316,7 @@ async function abrir(conta, usuario) {
 function comando(linha, env = process.env) {
   const [cmd, acao, discord, fluxer, stoat, titular] = linha.trim().split(/\s+/);
   if (cmd !== 'ilha') return;
+  if (acao === 'palavras') return require('./privacidade').validarLista(env);
   if (acao === 'perfil') {
     if (sala?.conta) return 'O perfil vem da conta vinculada.';
     if (!sala || Date.now() >= expira) return 'Inicie a sessão antes.';
