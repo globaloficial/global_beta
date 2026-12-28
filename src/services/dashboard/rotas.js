@@ -247,10 +247,6 @@ async function tratarRotaDash(req, res, url) {
     if (partes[1] === 'perfil') {
       const sid = sessao.idSessao(req);
       const roblox = require('../ilha/conta');
-      if (partes[2] === 'ilha' && partes.length === 3 && req.method === 'POST') {
-        const ilha = require('../ilha');
-        return json(res, 200, await ilha.abrir(await roblox.buscar(usuario), usuario));
-      }
       if (partes[2] === 'roblox' && partes[3] === 'callback' && req.method === 'GET') {
         const ok = await roblox.concluir(usuario, sid, url.searchParams).catch(() => false);
         res.writeHead(302, cabecalhos({
@@ -278,7 +274,7 @@ async function tratarRotaDash(req, res, url) {
           const contaCriada = rede==='discord' && /^\d{16,20}$/.test(id) ? Number(BigInt(id)>>22n)+1420070400000 : undefined;
           return [rede, { contaCriada, mensagens, servidor: servidor?.name, servidorMensagens: topo?.total }];
         })));
-        return json(res, 200, { ...visual, roblox: contaRoblox, studio: require('../ilha').habilitada(contaRoblox), resumos, outra, conta: usuario.vinculo?.[outra] || null, vinculadas, confirmar: login.pendente(sid) });
+        return json(res, 200, { ...visual, roblox: contaRoblox, resumos, outra, conta: usuario.vinculo?.[outra] || null, vinculadas, confirmar: login.pendente(sid) });
       }
       if (req.method === 'PATCH') return json(res, 200, await contas.preferencias(usuario, corpo));
       if (req.method === 'POST' && partes[2] === 'iniciar') {
