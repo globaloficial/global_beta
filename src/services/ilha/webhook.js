@@ -19,7 +19,13 @@ async function obter(r) {
 }
 async function postar(r, autor, content, nonce, foto = null) {
   const path = await obter(r);
-  const nome = autor.nome + ' • Ilha';
+  const nome = autor.username
+    ? require('../dashboard/layout').nomeAutor({
+        nickname: autor.nickname || autor.nome,
+        username: autor.username,
+        rotuloOrigem: autor.rede || 'Roblox'
+      }, r.s ? 32 : 80)
+    : ('[Roblox] ' + autor.nome.replace(' (@', ' (')).slice(0, r.s ? 32 : 80);
   const corpo = r.s
     ? { content, masquerade: { name: nome, ...(autor.imagem && { avatar: autor.imagem }) } }
     : {

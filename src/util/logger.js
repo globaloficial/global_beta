@@ -26,7 +26,6 @@ function escreverLog(nivel, tag, msg, detalhe) {
   const stream = nivel === 'ERROR' ? console.error : console.log;
   stream(`${CORES_LOG.DIM}[${ts}]${CORES_LOG.RESET} ${cor}[${nivel.padEnd(5)}]${CORES_LOG.RESET} ${CORES_LOG.DIM}[${tag}]${CORES_LOG.RESET} ${msg}`);
 
-  // Stack e detalhes vão só para o arquivo, para não poluir o console.
   let texto = linha + '\n';
   if (detalhe) texto += `    ${String(detalhe).replace(/\n/g, '\n    ')}\n`;
   const arquivo = path.join(PASTA_LOGS, `${agora.toISOString().slice(0, 10)}.log`);

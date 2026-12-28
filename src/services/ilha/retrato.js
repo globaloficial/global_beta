@@ -28,7 +28,7 @@ async function retrato(conta, http = fetch) {
     ).catch(() => null);
     const foto = fotos?.data?.find((x) => x.targetId === u.id && x.state === 'Completed');
     if (foto && /^https:\/\/[a-z0-9-]+\.rbxcdn\.com\/[a-zA-Z0-9_./-]+$/i.test(foto.imageUrl)) {
-      return { nome: apelido + ' (@' + u.name + ')', imagem: foto.imageUrl };
+      return { id: String(u.id), nickname: apelido, username: u.name, nome: apelido + ' (@' + u.name + ')', imagem: foto.imageUrl };
     }
   }
   throw Error('Aguardando retrato');

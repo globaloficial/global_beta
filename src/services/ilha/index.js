@@ -124,11 +124,15 @@ class Sessao {
     }
     await this.sincronizar();
   }
+  perfilRede(nome) {
+    const p = this.rs.find(r => r.nome === nome)?.perfil;
+    return p?.username ? { ...p, rede: nome } : null;
+  }
   criar(origem, texto, pai, id) {
     if (this.itens.length >= 40) return;
     const x = {
       origem,
-      autor: origem === Ilha ? this.autor : null,
+      autor: origem === Ilha ? this.autor : this.perfilRede(origem),
       foto: null,
       tipoFoto: null,
       texto,
@@ -162,12 +166,12 @@ class Sessao {
               const pai = this.itens.find((p) => p.id === x.pai && !p.apagado);
               const ref = pai?.ids[n];
               if (pai && !ref) continue;
-              const corpo = '[Global • Teste | ' + x.origem + '] ' + x.texto;
+              const mensagem = (pai ? '↪ #' + pai.id + ' · ' : '') + x.texto;
+              const corpo = r.copias?.has(id) ? mensagem : '[' + x.origem + '] ' + x.texto;
               if (id) await r.editar(id, corpo);
               else {
                 x.nonce[n] ??= randomUUID();
-                if (x.origem === Ilha && x.autor) {
-                  const mensagem = (pai ? '↪ #' + pai.id + ' · ' : '') + x.texto;
+                if (x.autor) {
                   x.ids[n] = await require('./webhook').postar(r, x.autor, mensagem, x.nonce[n], x.foto);
                 } else x.ids[n] = await r.publicar(corpo, ref, x.nonce[n], x.foto);
               }
@@ -187,7 +191,7 @@ class Sessao {
       redes: this.avisos,
       webhook: Boolean(this.autor),
       esperandoFoto: this.selecionado && !this.autor,
-      perfis: Object.fromEntries(this.rs.filter((r) => r.perfil).map((r) => [r.nome, r.perfil])),
+      perfis: Object.fromEntries(this.rs.filter((r) => r.perfil).map((r) => [r.nome, { nome: r.perfil.nome, username: r.perfil.username, versao: r.perfil.versao, foto: r.perfil.foto }])),
       itens: this.itens
         .filter((x) => !x.apagado)
         .slice(-20)
@@ -222,7 +226,7 @@ class Sessao {
         return { erro: 'Filtro ativo ou texto inválido' };
       if (d.pai && !this.itens.some((i) => i.id === d.pai && !i.apagado))
         return { erro: 'Resposta inválida' };
-      if (this.itens.length >= 40) return { erro: 'Limite de 40 por teste' };
+      if (this.itens.length >= 40) return { erro: 'Limite de 40 por sessão' };
       let anexo = null;
       if (d.foto) {
         if (this.fotos >= 10) return { erro: 'Limite de 10 fotos por sessão' };
@@ -237,11 +241,11 @@ class Sessao {
           return {
             erro:
               d.foto.tipo === 'captura'
-                ? 'Roblox sem prévia. Aguarde ou escolha Pixel.'
+                ? 'Roblox sem prévia. Aguarde e tente novamente.'
                 : 'Não foi possível ler a foto'
           };
         }
-        if (!this.ativa) return { erro: 'Teste encerrado' };
+        if (!this.ativa) return { erro: 'Sessão encerrada' };
         this.fotos++;
       }
       const item = this.criar(Ilha, d.texto.trim(), d.pai);
@@ -269,11 +273,50 @@ function parar() {
   chave = '';
   expira = 0;
 }
+async function perfil(req, res, id) {
+  const esperado = Buffer.from(process.env.GLOBAL_ILHA_KEY || '');
+  const recebido = Buffer.from(String(req.headers['x-ilha-perfil'] || ''));
+  const fim = (status, dados) => {
+    res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(dados));
+  };
+  if (!esperado.length || recebido.length !== esperado.length || !timingSafeEqual(recebido, esperado))
+    return fim(403, {});
+  try {
+    const conta = await require('./conta').vinculo(id);
+    return fim(200, { badges: conta?.badges || [], destaque: conta?.destaque || '' });
+  } catch {
+    return fim(503, {});
+  }
+}
+
+function habilitada(conta) {
+  return Boolean(conta && process.env.ILHA_STUDIO_USUARIO &&
+    conta.username.toLowerCase() === process.env.ILHA_STUDIO_USUARIO.trim().toLowerCase());
+}
+async function abrir(conta, usuario) {
+  const { ErroPainel } = require('../dashboard/erros');
+  if (!habilitada(conta)) throw new ErroPainel(403, 'Acesso ao Studio indisponível.');
+  const perfil = await require('./conta').vinculo(conta.id);
+  if (!perfil || perfil.titular !== usuario.plataforma + ':' + usuario.id)
+    throw new ErroPainel(403, 'Entre na conta usada para vincular o Roblox.');
+  if (ocupado || (sala && Date.now() < expira && !sala.conta))
+    throw new ErroPainel(409, 'Encerre a sessão privada antes de abrir o Global.');
+  parar();
+  sala = require('./global').parear(conta, perfil.titular);
+  sala.contaSolo = conta.username;
+  chave = sala.chave;
+  pareando = true;
+  expira = Date.now() + 180000;
+  return { chave };
+}
+
 function comando(linha, env = process.env) {
   const [cmd, acao, discord, fluxer, stoat, titular] = linha.trim().split(/\s+/);
   if (cmd !== 'ilha') return;
   if (acao === 'perfil') {
-    if (!sala || Date.now() >= expira) return 'Inicie o teste antes.';
+    if (sala?.conta) return 'O perfil vem da conta vinculada.';
+    if (!sala || Date.now() >= expira) return 'Inicie a sessão antes.';
     if (discord === 'off') {
       sala.selecionado = false;
       sala.contaSolo = '';
@@ -286,16 +329,16 @@ function comando(linha, env = process.env) {
     sala.selecionado = false;
     sala.contaSolo = '';
     sala.autor = autor;
-    return 'Perfil de teste definido. Novos envios da ilha usarão webhook.';
+    return 'Perfil privado definido. Novos envios da ilha usarão webhook.';
   }
   if (acao === 'parar') {
     parar();
-    return 'Teste encerrado. As mensagens enviadas permanecem nos canais.';
+    return 'Sessão encerrada. As mensagens enviadas permanecem nos canais.';
   }
   if (acao !== 'iniciar' || !stoat)
     return 'Use ilha iniciar Discord Fluxer Stoat, com canal:conta em cada rede.';
   try {
-    if (titular && !/^[a-zA-Z0-9_]{3,20}$/.test(titular)) return 'Confira o nome da conta de teste.';
+    if (titular && !/^[a-zA-Z0-9_]{3,20}$/.test(titular)) return 'Confira o nome da conta do Roblox.';
     const rs = configurar({ ...env, ILHA_DISCORD: discord, ILHA_FLUXER: fluxer, ILHA_STOAT: stoat });
     parar();
     for (const r of rs) r.perfis = true;
@@ -325,7 +368,7 @@ async function rota(req, res) {
   }
   const atual = sala;
   if (Date.now() >= expira) parar();
-  if (!chave || !atual) return fim(404, { erro: 'Teste desligado' });
+  if (!chave || !atual) return fim(404, { erro: 'Sessão desligada' });
   const a = Buffer.from(String(req.headers['x-ilha'] || ''));
   const b = Buffer.from(chave);
   if (req.method !== 'POST' || a.length !== b.length || !timingSafeEqual(a, b))
@@ -341,9 +384,12 @@ async function rota(req, res) {
       if (body.length > 400000) return fim(413, { erro: 'Texto longo' });
     }
     const d = JSON.parse(body);
-    if (atual !== sala) return fim(403, { erro: 'Teste encerrado' });
+    if (atual !== sala) return fim(403, { erro: 'Sessão encerrada' });
     if (pareando) {
+      if (atual.conta && (d.solo !== true || d.autorizado !== true || String(d.jogador) !== atual.conta.id))
+        return fim(403, { erro: 'Conta não autorizada.' });
       if (d.acao !== 'ver') return fim(403, { erro: 'Conecte a ilha' });
+      if (atual.conta && !habilitada(atual.conta)) return fim(403, { erro: 'Conta não autorizada.' });
       if (d.solo === true && !atual.contaSolo)
         return fim(400, { erro: 'Adicione seu username ao fim de ilha iniciar' });
       if (d.solo === true) {
@@ -358,9 +404,22 @@ async function rota(req, res) {
         redes: {},
         itens: [],
         titular: atual.selecionado ? atual.contaSolo : '',
-        esperandoFoto: atual.selecionado
+        direto: Boolean(atual.conta),
+        esperandoFoto: !atual.conta && atual.selecionado
       });
     }
+    if (d.acao === 'sair' && !pareando) {
+      parar();
+      return fim(200, { ok: true });
+    }
+    if (atual.conta) {
+      if (!habilitada(atual.conta) || d.autorizado !== true || String(d.jogador) !== atual.conta.id)
+        return fim(403, { erro: 'Conta não autorizada.' });
+      const resultado = await require('./global').agir(atual, d);
+      if (!atual.ativa) return fim(403, { erro: 'Sessão encerrada' });
+      return fim(200, resultado);
+    }
+    if (d.ponte) return fim(400, { erro: 'Use a chave do Global na dashboard.' });
     if (d.acao === 'parte') return fim(200, await atual.agir(d));
     if (atual.selecionado && !atual.autor && Date.now() >= atual.proximaFoto) {
       atual.proximaFoto = Date.now() + 15000;
@@ -370,7 +429,7 @@ async function rota(req, res) {
       await atual.ler();
       atual.ciclo = Date.now();
     }
-    if (!atual.ativa) return fim(403, { erro: 'Teste encerrado' });
+    if (!atual.ativa) return fim(403, { erro: 'Sessão encerrada' });
     return fim(200, await atual.agir(d));
   } catch (e) {
     return fim(503, { erro: erro(e) });
@@ -378,4 +437,4 @@ async function rota(req, res) {
     ocupado = false;
   }
 }
-module.exports = { rota, Sessao, configurar, comando, iniciarConsole };
+module.exports = { perfil, abrir, habilitada, rota, Sessao, configurar, comando, iniciarConsole };

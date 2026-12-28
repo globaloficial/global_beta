@@ -121,10 +121,12 @@ class Rede {
     return id;
   }
   async editar(id, content) {
+    const path = this.copias.get(id);
     await this.req(
-      this.msg + '/' + id,
+      path || this.msg + '/' + id,
       'PATCH',
-      this.s ? { content } : { content, allowed_mentions: { parse: [], replied_user: false } }
+      this.s ? { content } : { content, allowed_mentions: { parse: [], replied_user: false } },
+      undefined, Boolean(path)
     );
   }
   async apagar(id) {

@@ -378,7 +378,7 @@ async function transmitir(message, ponte, opcoes, acompanhar, atrasadas, estado)
     });
   };
 
-  if (message.id && message.channel) {
+  if (message.id && message.channel && (origem !== 'roblox' || resultados.some(r => r.status === 'fulfilled' && (r.value === ATRASADO || r.value?.msgId)))) {
     linhas.push({ grupoId, guildId: guildIdOrigem, plataforma: origem, canalId: String(message.channel.id), msgId: String(message.id), autorId: String(autor.id), ponteId, criadoEm });
   }
 
@@ -479,6 +479,7 @@ async function transmitir(message, ponte, opcoes, acompanhar, atrasadas, estado)
   }
 
   if (!ponte) await contarMensagemParaAnuncio();
+  if (origem === 'roblox') return { ok, atrasados };
 }
 
 module.exports = { retransmitirMensagemGlobal, aguardarRegistro, cancelarRetransmissao, limparPrevia, encurtarPrevia, previaDaMensagem, aguardarEntregas, ATRASADO };

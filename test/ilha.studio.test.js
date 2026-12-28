@@ -191,7 +191,7 @@ for (const n of ['Discord', 'Fluxer', 'Stoat']) {
     const id = await require('../src/services/ilha/webhook').postar(r, autor, 'ola', randomUUID());
     await r.apagar(id);
     const body = JSON.parse(calls[0].body);
-    assert.equal(body.username || body.masquerade.name, 'Teste (@teste) • Ilha');
+    assert.equal(body.username || body.masquerade.name, '[Roblox] Teste (teste)');
     assert.equal(body.avatar_url || body.masquerade.avatar, autor.imagem);
     assert.equal(calls[1].method, 'DELETE');
     for (const c of calls) {
@@ -240,7 +240,7 @@ test('perfil da sessão usa os três webhooks e não o autor do pedido', async (
   assert.equal(resultado.itens[0].entregas, 3);
   assert.deepEqual(
     vistos,
-    Array(3).fill(['Teste (@TestSolo) • Ilha', 'https://tr.rbxcdn.com/avatar-bust/420/420/Png'])
+    Array(3).fill(['[Roblox] Teste (TestSolo)', 'https://tr.rbxcdn.com/avatar-bust/420/420/Png'])
   );
 });
 test('usa retrato do rosto se o busto está pendente', async () => {

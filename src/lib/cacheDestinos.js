@@ -1,4 +1,4 @@
-const TTL_MS = 15_000; // rede de segurança; a invalidação por hook é o caminho normal
+const TTL_MS = 15_000;
 
 let versao = 0;
 let lista = null;

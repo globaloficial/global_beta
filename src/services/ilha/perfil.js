@@ -61,7 +61,7 @@ async function perfil(r, m) {
   const nome =
     texto(membro?.nick || membro?.nickname || u?.display_name || u?.global_name) || username || r.nome;
   const foto = url ? await miniatura(url).catch(() => null) : null;
-  return { nome, username, ...foto };
+  return { nome, username, imagem: url, ...foto };
 }
 function identidade(args) {
   const [nick, user, imagem] = args;
@@ -74,6 +74,6 @@ function identidade(args) {
       return null;
     }
   }
-  return { nome: nick + ' (@' + user + ')', imagem };
+  return { nickname: nick, username: user, nome: nick + ' (@' + user + ')', imagem };
 }
 module.exports = { perfil, miniatura, identidade };

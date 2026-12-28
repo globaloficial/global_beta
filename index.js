@@ -84,9 +84,7 @@ async function encerrar(sinal) {
   if (pararStoat) await pararStoat();
   try {
     await desconectarBanco();
-  } catch (_) {
-    // Já estamos saindo.
-  }
+  } catch {}
   process.exit(0);
 }
 
