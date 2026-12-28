@@ -42,6 +42,7 @@ function ehRateLimit(e) {
 function logRateLimit(e, ctx = '', canalId = null) {
   if (!ehRateLimit(e)) return;
   const agora = Date.now();
+  // Evita ~11 linhas iguais por mensagem retransmitida.
   if (agora - ultimoLogRL < 2000) return;
   ultimoLogRL = agora;
 

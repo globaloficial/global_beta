@@ -13,7 +13,7 @@ const { urlDaFigurinha, separarGif, textoWebhook } = require('./anexos');
 
 const CONTEUDO_MAX = 2000;
 const RESERVA_MENCAO = 40;
-const ROTULO_PLATAFORMA = { fluxer: 'Fluxer', discord: 'Discord', stoat: 'Stoat', roblox: 'Roblox' };
+const ROTULO_PLATAFORMA = { fluxer: 'Fluxer', discord: 'Discord', stoat: 'Stoat' };
 
 function obterIconeServidor(g) {
   if (!g) return null;
@@ -43,7 +43,6 @@ const URL_PERFIL_INDISPONIVEL = 'https://globalbot.site/blog/16';
 const TEXTO_PERFIL_INDISPONIVEL = `Perfil indisponível. [Por quê?](<${URL_PERFIL_INDISPONIVEL}>)`;
 
 function urlDoPerfil(plataforma, autorId) {
-  if (plataforma === 'roblox') return null;
   if (plataforma === 'stoat') return 'https://globalbot.site/perfil/stoat/' + encodeURIComponent(autorId);
   return plataforma === 'discord'
     ? `https://discord.com/users/${autorId}`
@@ -71,9 +70,7 @@ async function infoMensagem(message, ponteId = null) {
   ]);
   const config = ponteId ? await configDoParticipante(ponteId, guildId) : servidor;
   const usuario = await User.findOne({ userId: String(autor.id) }).select('staff badges badgesPorPlataforma selectedBadge ordem cores').lean();
-  const visual = plataforma === 'roblox'
-    ? { selectedBadge: null, badges: [], definicoes: [] }
-    : await require('../dashboard/contas').perfil(plataforma, String(autor.id), usuario);
+  const visual = await require('../dashboard/contas').perfil(plataforma, String(autor.id), usuario);
   const badge = visual.selectedBadge || (plataforma === 'fluxer' && ehDev(autor.id) ? 'developer' : badgeAtiva(visual));
   const definicao = visual.definicoes.find(b => b.id === badge);
 
@@ -101,7 +98,7 @@ async function infoMensagem(message, ponteId = null) {
     plataforma,
     ocultarServidor: false,
     ocultarInfoWebhook: !!config?.ocultarServidor,
-    ocultarPerfil: plataforma === 'roblox' || !!(config && config.ocultarPerfil),
+    ocultarPerfil: !!(config && config.ocultarPerfil),
     rotuloOrigem,
     guildId,
     nomeServidor: config?.ocultarServidor ? 'Recurso indisponível' : nomeServidor,

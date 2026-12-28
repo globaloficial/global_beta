@@ -246,24 +246,9 @@ async function tratarRotaDash(req, res, url) {
     }
     if (partes[1] === 'perfil') {
       const sid = sessao.idSessao(req);
-      const roblox = require('../ilha/conta');
-      if (partes[2] === 'roblox' && partes[3] === 'callback' && req.method === 'GET') {
-        const ok = await roblox.concluir(usuario, sid, url.searchParams).catch(() => false);
-        res.writeHead(302, cabecalhos({
-          Location: DASH_SITE + '/dashboard#/conta/roblox/' + (ok ? 'ok' : 'erro'),
-          'Referrer-Policy': 'no-referrer'
-        }));
-        return res.end();
-      }
-      if (partes[2] === 'roblox' && partes.length === 3 && req.method === 'DELETE') {
-        return json(res, 200, await roblox.remover(usuario, sid));
-      }
       const outra = usuario.plataforma === 'discord' ? 'fluxer' : 'discord';
       if (req.method === 'GET') {
-        const [visual, contaRoblox] = await Promise.all([
-          contas.perfil(usuario.plataforma, usuario.id, usuario.conta, usuario.vinculo),
-          roblox.buscar(usuario)
-        ]);
+        const visual = await contas.perfil(usuario.plataforma, usuario.id, usuario.conta, usuario.vinculo);
         const vinculadas = await Promise.all(contas.redes.filter(rede => rede !== usuario.plataforma && usuario.ids[rede])
           .map(rede => contaComAvatar({ ...usuario.vinculo[rede], plataforma: rede })));
         const { totalMensagens, servidorMaisAtivo } = require('../perfilDados');
@@ -274,12 +259,11 @@ async function tratarRotaDash(req, res, url) {
           const contaCriada = rede==='discord' && /^\d{16,20}$/.test(id) ? Number(BigInt(id)>>22n)+1420070400000 : undefined;
           return [rede, { contaCriada, mensagens, servidor: servidor?.name, servidorMensagens: topo?.total }];
         })));
-        return json(res, 200, { ...visual, roblox: contaRoblox, resumos, outra, conta: usuario.vinculo?.[outra] || null, vinculadas, confirmar: login.pendente(sid) });
+        return json(res, 200, { ...visual, resumos, outra, conta: usuario.vinculo?.[outra] || null, vinculadas, confirmar: login.pendente(sid) });
       }
       if (req.method === 'PATCH') return json(res, 200, await contas.preferencias(usuario, corpo));
       if (req.method === 'POST' && partes[2] === 'iniciar') {
         const destino = corpo.plataforma || outra;
-        if (destino === 'roblox') return json(res, 200, roblox.iniciar(usuario, sid));
         if (!contas.redes.includes(destino) || usuario.ids[destino]) throw new ErroPainel(409, 'Conta já vinculada.');
         login.pendente(sid, true);
         let inicio;

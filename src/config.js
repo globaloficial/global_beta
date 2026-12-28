@@ -65,12 +65,15 @@ const LOGS_WEBHOOK_URL = String(process.env.LOGS_WEBHOOK_URL || '').trim();
 
 const PASTA_LISTAS = 'listas';
 
+// deprecado
 const ARQUIVO_CONFIG = 'config_global.json';
 
 const ARQUIVO_ANUNCIO = 'anuncio_global.json';
+//
 
 const COR_PADRAO_ANUNCIO = 0x0330EF;
 
+// Passado esse prazo, reply, edição e denúncia deixam de funcionar para a mensagem.
 const RETENCAO_MENSAGENS_MS = 7 * 24 * 60 * 60 * 1000;
 const RETENCAO_LOGS_DIAS = Number(process.env.LOGS_RETENCAO_DIAS) || 30;
 

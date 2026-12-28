@@ -58,10 +58,6 @@ async function rotaDeAtualizacoes(req, res, url) {
 
 async function tratarRequisicao(req, res) {
   const url = new URL(req.url, 'http://localhost');
-  if (url.pathname === '/ilha/publica') return require('./ilha/publica').rota(req, res);
-  const badgeIlha = /^\/ilha\/badges\/([1-9]\d{0,15})$/.exec(url.pathname);
-  if (badgeIlha && req.method === 'GET') return require('./ilha').perfil(req, res, badgeIlha[1]);
-  if (url.pathname === '/ilha' || url.pathname === '/ilha/v18') return require('./ilha').rota(req, res);
 
   if (req.method === 'GET' && url.pathname.startsWith('/perfil/stoat/')) {
     try {
@@ -109,8 +105,6 @@ async function tratarRequisicao(req, res) {
 function iniciarApiPublica() {
   if (!STATS_PORT) return null;
 
-  try { require('./ilha').iniciarConsole(); }
-  catch { log.warn('ILHA', 'Console indisponível. Teste desativado.'); }
   const servidor = http.createServer(tratarRequisicao);
   servidor.listen(STATS_PORT, () => log.ok('API', `Estatísticas em http://localhost:${STATS_PORT}/stats`));
   return servidor;
